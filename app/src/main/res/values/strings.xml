@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Bch7al</string>
+    <string name="cd_app_logo">Logo Bch7al</string>
+    <string name="cd_auth_signin_art">Illustration de vérification de ticket de caisse</string>
+    <string name="cd_auth_signup_art">Illustration de carnet de produits personnel</string>
+    <string name="cd_scan_hero_art">Illustration de scan d\'un ticket avec un téléphone</string>
+    <string name="cd_empty_receipts_art">Illustration aucun ticket enregistré</string>
+    <string name="cd_empty_catalog_art">Illustration catalogue de produits vide</string>
+    <string name="cd_receipt_photo">Photo compressée du ticket</string>
+    <string name="cd_back">Retour</string>
+    <string name="cd_close">Fermer</string>
+    <string name="cd_delete">Supprimer</string>
+    <string name="cd_edit">Modifier</string>
+    <string name="cd_clear_search">Effacer la recherche</string>
+    <string name="cd_account_menu">Menu du compte</string>
+    <string name="cd_decrease_qty">Diminuer la quantité</string>
+    <string name="cd_increase_qty">Augmenter la quantité</string>
+    <string name="cd_theme_settings">Apparence de l\'application</string>
+</resources>

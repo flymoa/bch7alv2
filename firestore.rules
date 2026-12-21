@@ -1,0 +1,153 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // Receipt validation blueprint (projected post-write state)
+    function isValidReceipt(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 120 &&
+        data.storeNameNormalized is string && data.storeNameNormalized.size() <= 120 &&
+        data.receiptDateMs is int && data.receiptDateMs >= 0 &&
+        data.currencyCode is string && data.currencyCode.size() >= 1 && data.currencyCode.size() <= 10 &&
+        data.currencyDecimals is int && data.currencyDecimals >= 0 && data.currencyDecimals <= 3 &&
+        data.subtotalAmount is number && data.subtotalAmount >= 0 && data.subtotalAmount <= 100000000 &&
+        data.hasStampTax is bool &&
+        data.stampTaxAmount is number && data.stampTaxAmount >= 0 && data.stampTaxAmount <= 1000000 &&
+        data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 101000000 &&
+        data.entrySource is string && data.entrySource in ['scan', 'manual'] &&
+        data.detectedLanguage is string && data.detectedLanguage in ['fr', 'ar', 'mixed', 'manual'] &&
+        (!('localImagePath' in data) || (data.localImagePath is string && data.localImagePath.size() <= 500)) &&
+        data.itemCount is int && data.itemCount >= 0 && data.itemCount <= 200 &&
+        data.locallyMatchedCount is int && data.locallyMatchedCount >= 0 && data.locallyMatchedCount <= 200 &&
+        data.aiResolvedCount is int && data.aiResolvedCount >= 0 && data.aiResolvedCount <= 200 &&
+        data.items is list && data.items.size() <= 200 &&
+        (data.items.size() == 0 || data.items[0] is map) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // Product catalog validation blueprint (projected post-write state)
+    function isValidProduct(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.frenchName is string && data.frenchName.size() >= 1 && data.frenchName.size() <= 120 &&
+        data.normalizedName is string && data.normalizedName.size() >= 1 && data.normalizedName.size() <= 120 &&
+        data.aliases is list && data.aliases.size() <= 50 &&
+        (data.aliases.size() == 0 || data.aliases[0] is string) &&
+        data.displayAliases is list && data.displayAliases.size() <= 50 &&
+        (data.displayAliases.size() == 0 || data.displayAliases[0] is string) &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.defaultUnit is string && data.defaultUnit.size() >= 1 && data.defaultUnit.size() <= 30 &&
+        data.lastPrice is number && data.lastPrice >= 0 && data.lastPrice <= 100000000 &&
+        data.lastCurrency is string && data.lastCurrency.size() >= 1 && data.lastCurrency.size() <= 10 &&
+        (!('lastStoreName' in data) || (data.lastStoreName is string && data.lastStoreName.size() <= 120)) &&
+        data.matchCount is int && data.matchCount >= 0 && data.matchCount <= 1000000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // User-scoped Receipts subcollection
+    match /users/{userId}/receipts/{receiptId} {
+      allow get: if isOwner(userId) && isValidId(receiptId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(receiptId) &&
+        incoming().keys().hasAll([
+          'userId', 'storeName', 'storeNameNormalized', 'receiptDateMs',
+          'currencyCode', 'currencyDecimals', 'subtotalAmount',
+          'hasStampTax', 'stampTaxAmount', 'totalAmount',
+          'entrySource', 'detectedLanguage', 'itemCount',
+          'locallyMatchedCount', 'aiResolvedCount', 'items',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'storeName', 'storeNameNormalized', 'receiptDateMs',
+          'currencyCode', 'currencyDecimals', 'subtotalAmount',
+          'hasStampTax', 'stampTaxAmount', 'totalAmount',
+          'entrySource', 'detectedLanguage', 'localImagePath', 'itemCount',
+          'locallyMatchedCount', 'aiResolvedCount', 'items',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidReceipt(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(receiptId) &&
+        isValidReceipt(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeName', 'storeNameNormalized', 'receiptDateMs',
+          'currencyCode', 'currencyDecimals', 'subtotalAmount',
+          'hasStampTax', 'stampTaxAmount', 'totalAmount',
+          'entrySource', 'detectedLanguage', 'localImagePath', 'itemCount',
+          'locallyMatchedCount', 'aiResolvedCount', 'items',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(receiptId);
+    }
+
+    // User-scoped Product Catalog subcollection
+    match /users/{userId}/products/{productId} {
+      allow get: if isOwner(userId) && isValidId(productId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(productId) &&
+        incoming().keys().hasAll([
+          'userId', 'frenchName', 'normalizedName', 'aliases', 'displayAliases',
+          'category', 'defaultUnit', 'lastPrice', 'lastCurrency',
+          'matchCount', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'frenchName', 'normalizedName', 'aliases', 'displayAliases',
+          'category', 'defaultUnit', 'lastPrice', 'lastCurrency', 'lastStoreName',
+          'matchCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidProduct(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(productId) &&
+        isValidProduct(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'frenchName', 'normalizedName', 'aliases', 'displayAliases',
+          'category', 'defaultUnit', 'lastPrice', 'lastCurrency', 'lastStoreName',
+          'matchCount', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(productId);
+    }
+  }
+}

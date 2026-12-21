@@ -1,0 +1,196 @@
+{
+  "entities": {
+    "Receipt": {
+      "title": "Receipt",
+      "description": "Ticket de caisse scanné ou saisi manuellement appartenant à un utilisateur.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Identifiant Firebase Auth du propriétaire."
+        },
+        "storeName": {
+          "type": "string",
+          "description": "Nom du magasin affiché."
+        },
+        "storeNameNormalized": {
+          "type": "string",
+          "description": "Nom du magasin normalisé pour le filtrage et les statistiques."
+        },
+        "receiptDateMs": {
+          "type": "integer",
+          "description": "Date du ticket en millisecondes epoch UTC."
+        },
+        "currencyCode": {
+          "type": "string",
+          "description": "Code devise ISO détecté ou choisi (ex. TND, DZD, MAD, EUR)."
+        },
+        "currencyDecimals": {
+          "type": "integer",
+          "description": "Nombre de décimales d'affichage pour la devise (2 ou 3)."
+        },
+        "subtotalAmount": {
+          "type": "number",
+          "description": "Sous-total des articles hors timbre fiscal."
+        },
+        "hasStampTax": {
+          "type": "boolean",
+          "description": "Indique si un timbre fiscal est présent sur le ticket."
+        },
+        "stampTaxAmount": {
+          "type": "number",
+          "description": "Montant du timbre fiscal."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total final du ticket (sous-total + timbre fiscal)."
+        },
+        "entrySource": {
+          "type": "string",
+          "enum": ["scan", "manual"],
+          "description": "Origine du ticket : scanné via Gemini ou saisi manuellement."
+        },
+        "detectedLanguage": {
+          "type": "string",
+          "enum": ["fr", "ar", "mixed", "manual"],
+          "description": "Langue détectée sur le ticket."
+        },
+        "localImagePath": {
+          "type": "string",
+          "description": "Chemin privé local de la photo JPEG compressée (optionnel)."
+        },
+        "itemCount": {
+          "type": "integer",
+          "description": "Nombre total de lignes d'articles."
+        },
+        "locallyMatchedCount": {
+          "type": "integer",
+          "description": "Nombre d'articles reconnus localement dans le catalogue."
+        },
+        "aiResolvedCount": {
+          "type": "integer",
+          "description": "Nombre d'articles identifiés/traduits par Gemini."
+        },
+        "items": {
+          "type": "array",
+          "description": "Lignes d'articles structurées (max 200)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de création (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de dernière mise à jour (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "storeName",
+        "storeNameNormalized",
+        "receiptDateMs",
+        "currencyCode",
+        "currencyDecimals",
+        "subtotalAmount",
+        "hasStampTax",
+        "stampTaxAmount",
+        "totalAmount",
+        "entrySource",
+        "detectedLanguage",
+        "itemCount",
+        "locallyMatchedCount",
+        "aiResolvedCount",
+        "items",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Fiche produit canonique en français et alias arabes/bruts pour la reconnaissance locale.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Identifiant Firebase Auth du propriétaire."
+        },
+        "frenchName": {
+          "type": "string",
+          "description": "Nom canonique du produit en français."
+        },
+        "normalizedName": {
+          "type": "string",
+          "description": "Nom normalisé (sans accents/diacritiques) pour la recherche locale."
+        },
+        "aliases": {
+          "type": "array",
+          "description": "Alias normalisés (arabes et latins) reconnus localement sans appel IA."
+        },
+        "displayAliases": {
+          "type": "array",
+          "description": "Formes lisibles originales des alias affichées dans le catalogue."
+        },
+        "category": {
+          "type": "string",
+          "description": "Catégorie de dépense en français."
+        },
+        "defaultUnit": {
+          "type": "string",
+          "description": "Unité par défaut (pièce, kg, g, L, mL, pack)."
+        },
+        "lastPrice": {
+          "type": "number",
+          "description": "Dernier prix unitaire observé."
+        },
+        "lastCurrency": {
+          "type": "string",
+          "description": "Devise du dernier prix observé."
+        },
+        "lastStoreName": {
+          "type": "string",
+          "description": "Nom du dernier magasin où le produit a été acheté (optionnel)."
+        },
+        "matchCount": {
+          "type": "integer",
+          "description": "Nombre de fois où le produit a été reconnu ou ajouté."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de création (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Horodatage serveur de dernière mise à jour (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "frenchName",
+        "normalizedName",
+        "aliases",
+        "displayAliases",
+        "category",
+        "defaultUnit",
+        "lastPrice",
+        "lastCurrency",
+        "matchCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/receipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/Receipt" },
+      "description": "Tickets de caisse privés isolés par utilisateur."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Catalogue personnel de produits français et alias arabes/tickets isolé par utilisateur."
+    }
+  }
+}

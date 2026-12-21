@@ -1,0 +1,6 @@
+{
+  "name": "Bch7al",
+  "description": "Scanner intelligent de tickets de caisse en français et arabe avec Gemini, saisie manuelle, catalogue produit auto-apprenant et suivi des dépenses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
